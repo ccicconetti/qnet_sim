@@ -51,7 +51,8 @@
       "omega_fov": 4.0000000000000007e-10,
       "b_f": 5e-10,
       "delta_t": 5e-8,
-      "nu": 516883548275862.1
+      "nu": 516883548275862.1,
+      "elevation_correction_factor": 1.1569612305760477
     }
   },
   "rate_computer": {
@@ -64,7 +65,8 @@
       "r_ogs": 1.0,
       "lambda": 5.8e-7,
       "m_square": 3.0,
-      "beta": 1.1
+      "beta": 1.1,
+      "elevation_correction_factor": 1.1569612305760477
     }
   },
   "logical_topology": {
