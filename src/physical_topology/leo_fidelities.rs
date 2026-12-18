@@ -70,9 +70,9 @@ impl LeoFidelities {
     ///
     fn mu(&self, distance: f64, elevation: f64) -> f64 {
         let z_r = std::f64::consts::PI * self.w_0.powf(2.0) / self.lambda;
-        let w =
-            self.w_0 * (1.0 + (self.m_square * distance / z_r).powf(2.0)).sqrt();
-        let chi_est = (-self.beta / (elevation * std::f64::consts::PI / 180.0).cos()).exp();
+        let w = self.w_0 * (1.0 + (self.m_square * distance / z_r).powf(2.0)).sqrt();
+        let chi_est =
+            (-self.beta / ((90.0 - elevation) * std::f64::consts::PI / 180.0).cos()).exp();
         let eta_t = 1.0 - (-2.0 * self.r_ogs.powf(2.0) / w.powf(2.0)).exp();
         let eta_g = eta_t * chi_est;
 
@@ -223,16 +223,16 @@ mod tests {
         // Note: the values in the assertions have _not_ been derived from
         // external knowledge: they only verify non-regression, not correctness.
         assert_float_eq::assert_f64_near!(
-            0.7541389793653572,
+            0.7278386434816384,
             fidelities.fidelity(&topo, 0, 0, 1).unwrap()
         );
         assert_eq!(fidelities.f_0, fidelities.fidelity(&topo, 0, 3, 4).unwrap());
         assert_float_eq::assert_f64_near!(
-            0.7541389793653572,
+            0.7278386434816384,
             fidelities.fidelity(&topo, 0, 1, 3).unwrap()
         );
         assert_float_eq::assert_f64_near!(
-            0.5981590555007453,
+            0.5627805057594141,
             fidelities.fidelity(&topo, 0, 1, 2).unwrap()
         );
     }

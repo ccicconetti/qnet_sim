@@ -73,7 +73,7 @@ impl LeoRates {
     /// - `elevation`: angle between transmitter and receiver, in degrees
     ///
     fn eta_ground(&self, distance: f64, elevation: f64) -> f64 {
-        let elevation_rad = elevation * std::f64::consts::PI / 180.0;
+        let elevation_rad = (90.0 - elevation) * std::f64::consts::PI / 180.0;
         let chi_est = (-self.beta / elevation_rad.cos()).exp();
 
         // println!("chi_est {chi_est}");
