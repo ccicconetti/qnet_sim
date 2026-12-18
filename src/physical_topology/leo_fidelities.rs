@@ -3,6 +3,8 @@
 
 use rand_distr::num_traits::Inv;
 
+use std::f64::consts::PI;
+
 /// Fidelities depending on the physical characteristics of the LEO link.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct LeoFidelities {
@@ -37,6 +39,13 @@ pub struct LeoFidelities {
     pub delta_t: f64,
     /// Frequency of the background photons.
     pub nu: f64,
+    /// Elevation correction, as a factor to apply to compute the correct
+    /// elevation value from the input one:
+    ///
+    /// cos(correct_elevation) = correction_factor * cos(input_elevation)
+    ///
+    /// Set the factor to 1.0 to remove this correction.
+    elevation_correction_factor: f64,
 }
 
 impl Default for LeoFidelities {
@@ -57,6 +66,7 @@ impl Default for LeoFidelities {
             b_f: 0.5e-9,
             delta_t: 20.0e6.inv(),
             nu: physical_constants::SPEED_OF_LIGHT_IN_VACUUM / 580e-9,
+            elevation_correction_factor: 1.0,
         }
     }
 }
@@ -69,10 +79,10 @@ impl LeoFidelities {
     /// - `elevation`: angle between transmitter and receiver, in degrees
     ///
     fn mu(&self, distance: f64, elevation: f64) -> f64 {
-        let z_r = std::f64::consts::PI * self.w_0.powf(2.0) / self.lambda;
+        let z_r = PI * self.w_0.powf(2.0) / self.lambda;
         let w = self.w_0 * (1.0 + (self.m_square * distance / z_r).powf(2.0)).sqrt();
-        let chi_est =
-            (-self.beta / ((90.0 - elevation) * std::f64::consts::PI / 180.0).cos()).exp();
+        let elevation = (self.elevation_correction_factor * (elevation * PI / 180.0).cos()).acos();
+        let chi_est = (-self.beta / (PI / 2.0 - elevation.cos())).exp();
         let eta_t = 1.0 - (-2.0 * self.r_ogs.powf(2.0) / w.powf(2.0)).exp();
         let eta_g = eta_t * chi_est;
 
@@ -83,7 +93,7 @@ impl LeoFidelities {
         // Expected number of environmental photons in the same time window.
         let nn = (self.h_b / (physical_constants::PLANCK_CONSTANT * self.nu))
             * self.omega_fov
-            * std::f64::consts::PI
+            * PI
             * self.r_ogs.powf(2.0)
             * self.b_f
             * self.delta_t;
@@ -223,16 +233,16 @@ mod tests {
         // Note: the values in the assertions have _not_ been derived from
         // external knowledge: they only verify non-regression, not correctness.
         assert_float_eq::assert_f64_near!(
-            0.7278386434816384,
+            0.7770105149739452,
             fidelities.fidelity(&topo, 0, 0, 1).unwrap()
         );
         assert_eq!(fidelities.f_0, fidelities.fidelity(&topo, 0, 3, 4).unwrap());
         assert_float_eq::assert_f64_near!(
-            0.7278386434816384,
+            0.7770105149739452,
             fidelities.fidelity(&topo, 0, 1, 3).unwrap()
         );
         assert_float_eq::assert_f64_near!(
-            0.5627805057594141,
+            0.6304658669768534,
             fidelities.fidelity(&topo, 0, 1, 2).unwrap()
         );
     }

@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: © 2025 Claudio Cicconetti <c.cicconetti@iit.cnr.it>
 // SPDX-License-Identifier: MIT
 
+use std::f64::consts::PI;
+
 /// Fidelities depending on the physical characteristics of the LEO link.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct LeoRates {
@@ -22,6 +24,13 @@ pub struct LeoRates {
     m_square: f64,
     /// Atmospheric extinction parameter at 580 nm, $\beta$.
     beta: f64,
+    /// Elevation correction, as a factor to apply to compute the correct
+    /// elevation value from the input one:
+    ///
+    /// cos(correct_elevation) = correction_factor * cos(input_elevation)
+    ///
+    /// Set the factor to 1.0 to remove this correction.
+    elevation_correction_factor: f64,
 }
 
 impl Default for LeoRates {
@@ -36,6 +45,7 @@ impl Default for LeoRates {
             lambda: 580.0e-9,
             m_square: 3.0,
             beta: 1.1,
+            elevation_correction_factor: 1.0,
         }
     }
 }
@@ -48,7 +58,7 @@ impl LeoRates {
     /// - `distance`: distance from transmitter to receiver, in m
     ///
     fn eta_space_radius(&self, distance: f64, radius: f64) -> f64 {
-        let z_r = std::f64::consts::PI * self.w_0.powf(2.0) / self.lambda;
+        let z_r = PI * self.w_0.powf(2.0) / self.lambda;
         let w_l = self.w_0 * (1.0 + (self.m_square * distance / z_r).powf(2.0)).sqrt();
 
         // println!("z_r {z_r}");
@@ -73,11 +83,8 @@ impl LeoRates {
     /// - `elevation`: angle between transmitter and receiver, in degrees
     ///
     fn eta_ground(&self, distance: f64, elevation: f64) -> f64 {
-        let elevation_rad = (90.0 - elevation) * std::f64::consts::PI / 180.0;
-        let chi_est = (-self.beta / elevation_rad.cos()).exp();
-
-        // println!("chi_est {chi_est}");
-
+        let elevation = (self.elevation_correction_factor * (elevation * PI / 180.0).cos()).acos();
+        let chi_est = (-self.beta / (PI / 2.0 - elevation.cos())).exp();
         self.eta_space_radius(distance, self.r_ogs) * chi_est
     }
 }
